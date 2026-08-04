@@ -1,0 +1,45 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Build
+dist/
+**/dist/
+build/
+*.local
+
+# Env / secrets
+.env
+.env.*
+!.env.example
+*.pem
+
+# Large media (keep screenshots; exclude video/zips)
+*.mp4
+*.zip
+*.mov
+*.avi
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+Desktop.ini
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Logs / cache
+*.log
+npm-debug.log*
+.cache/
+.vite/
+coverage/
+
+# SQLite / local DB
+*.db
+*.db-journal
+server/data/
+
+# Optional local secrets
+secrets/
+credentials.json
