@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "POS System"
+description = "A full-stack Point of Sale system for retail and food service businesses. Supports product catalog management, order taking with cart, multiple payment methods, and a sales dashboard with real-time reporting."
+version = "1.0.0"
+id = "artifacts/pos"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 24730
+
+[services.development]
+run = "pnpm --filter @workspace/pos run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/pos", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/pos/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "24730"
+BASE_PATH = "/"

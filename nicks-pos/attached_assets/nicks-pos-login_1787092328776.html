@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>NICKS POS — Sign in</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0E1116;          /* app background */
+    --panel:#171C24;        /* card / panel surface */
+    --panel-2:#1E2530;      /* raised surface, keys */
+    --panel-3:#252E3B;      /* pressed / hover */
+    --line:#2C3644;         /* hairlines */
+    --text:#F3F5F8;         /* primary text */
+    --muted:#8B95A4;        /* secondary text */
+    --coral:#FF6A5A;        /* the "OPEN sign" accent */
+    --coral-soft:rgba(255,106,90,.14);
+    --mint:#66D9C0;         /* success */
+    --slate:#6E8BB5;        /* user tint */
+    --r:18px;
+    --key:74px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family:Inter,system-ui,sans-serif;
+    color:var(--text);
+    background:
+      radial-gradient(1200px 700px at 82% -10%, rgba(255,106,90,.10), transparent 55%),
+      radial-gradient(900px 600px at -5% 110%, rgba(110,139,181,.12), transparent 55%),
+      var(--ink);
+    -webkit-font-smoothing:antialiased;
+    display:flex;flex-direction:column;min-height:100dvh;
+  }
+
+  /* ---- top bar ---- */
+  .topbar{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:22px clamp(20px,4vw,52px);
+  }
+  .brand{display:flex;align-items:center;gap:14px}
+  .mark{
+    width:42px;height:42px;border-radius:12px;
+    background:linear-gradient(150deg,var(--coral),#FF9270);
+    display:grid;place-items:center;font-family:"Space Grotesk";font-weight:700;
+    color:#2a0f0a;font-size:20px;box-shadow:0 8px 24px rgba(255,106,90,.35);
+  }
+  .brand h1{
+    margin:0;font-family:"Space Grotesk";font-weight:700;letter-spacing:.14em;
+    font-size:19px;text-transform:uppercase;
+  }
+  .brand span{color:var(--coral)}
+  .status{display:flex;align-items:center;gap:20px}
+  .pill{
+    display:inline-flex;align-items:center;gap:8px;
+    padding:8px 14px;border:1px solid var(--line);border-radius:999px;
+    font-size:12.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mint);
+    background:rgba(102,217,192,.06);
+  }
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--mint);box-shadow:0 0 0 0 rgba(102,217,192,.5);animation:pulse 2.4s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(102,217,192,.45)}70%{box-shadow:0 0 0 8px rgba(102,217,192,0)}100%{box-shadow:0 0 0 0 rgba(102,217,192,0)}}
+  .clock{text-align:right;font-family:"Space Grotesk"}
+  .clock .t{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
+  .clock .d{font-size:12px;color:var(--muted);letter-spacing:.04em}
+
+  /* ---- layout ---- */
+  .stage{flex:1;display:flex;align-items:center;justify-content:center;padding:8px clamp(16px,4vw,52px) 8px}
+  .board{
+    width:min(1080px,100%);
+    display:grid;grid-template-columns:1.15fr .85fr;gap:26px;
+  }
+  .eyebrow{font-size:12px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:0 0 16px 4px}
+
+  /* ---- user cards ---- */
+  .users{display:flex;flex-direction:column;gap:14px}
+  .user{
+    display:flex;align-items:center;gap:16px;width:100%;text-align:left;cursor:pointer;
+    padding:18px 20px;border-radius:var(--r);border:1px solid var(--line);
+    background:var(--panel);color:var(--text);
+    transition:transform .14s ease,border-color .14s ease,background .14s ease,box-shadow .14s ease;
+  }
+  .user:hover{transform:translateY(-2px);border-color:#3a4655;background:var(--panel-2)}
+  .user:focus-visible{outline:2px solid var(--coral);outline-offset:2px}
+  .user[aria-pressed="true"]{
+    border-color:var(--coral);background:linear-gradient(0deg,var(--coral-soft),var(--coral-soft)),var(--panel);
+    box-shadow:0 12px 34px rgba(255,106,90,.16);
+  }
+  .avatar{
+    width:52px;height:52px;border-radius:14px;flex:none;display:grid;place-items:center;
+    font-family:"Space Grotesk";font-weight:700;font-size:19px;color:#0e1116;
+  }
+  .a-mgr{background:linear-gradient(150deg,var(--coral),#FFA07D)}
+  .a-1{background:linear-gradient(150deg,#7FA0C9,#A9C2E0)}
+  .a-2{background:linear-gradient(150deg,#E7B267,#F1D08A)}
+  .u-meta{display:flex;flex-direction:column;gap:5px;min-width:0}
+  .u-name{font-family:"Space Grotesk";font-weight:600;font-size:18px}
+  .u-role{
+    align-self:flex-start;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;
+    padding:3px 9px;border-radius:999px;color:var(--muted);border:1px solid var(--line);
+  }
+  .u-role.mgr{color:var(--coral);border-color:rgba(255,106,90,.4);background:var(--coral-soft)}
+  .check{margin-left:auto;color:var(--coral);opacity:0;transform:scale(.6);transition:.16s}
+  .user[aria-pressed="true"] .check{opacity:1;transform:scale(1)}
+
+  /* ---- pin panel ---- */
+  .pin{
+    background:var(--panel);border:1px solid var(--line);border-radius:26px;
+    padding:24px;display:flex;flex-direction:column;gap:18px;
+  }
+  .pin-head{min-height:44px}
+  .pin-head .lbl{font-size:12px;color:var(--muted);letter-spacing:.04em}
+  .pin-head .who{font-family:"Space Grotesk";font-weight:600;font-size:20px;margin-top:2px}
+  .dots{display:flex;gap:14px;justify-content:center;padding:4px 0 2px}
+  .pin-dot{width:15px;height:15px;border-radius:50%;border:2px solid var(--line);transition:.15s}
+  .pin-dot.on{background:var(--coral);border-color:var(--coral);box-shadow:0 0 0 5px var(--coral-soft)}
+  .pin.err .dots{animation:shake .34s}
+  @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+
+  .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .key{
+    height:var(--key);border:1px solid var(--line);border-radius:16px;background:var(--panel-2);
+    color:var(--text);font-family:"Space Grotesk";font-weight:600;font-size:26px;cursor:pointer;
+    transition:transform .08s ease,background .12s ease,border-color .12s ease;
+    font-variant-numeric:tabular-nums;
+  }
+  .key:hover{background:var(--panel-3);border-color:#3a4655}
+  .key:active{transform:scale(.95);background:var(--coral-soft);border-color:var(--coral)}
+  .key:focus-visible{outline:2px solid var(--coral);outline-offset:2px}
+  .key.util{font-size:15px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+  .key.util svg{width:22px;height:22px;stroke:var(--muted)}
+  .enter{
+    height:60px;border:none;border-radius:16px;cursor:pointer;
+    background:linear-gradient(150deg,var(--coral),#FF8367);color:#2a0f0a;
+    font-family:"Space Grotesk";font-weight:700;font-size:17px;letter-spacing:.08em;text-transform:uppercase;
+    box-shadow:0 12px 28px rgba(255,106,90,.32);transition:filter .12s,transform .08s,opacity .12s;
+  }
+  .enter:hover{filter:brightness(1.05)}
+  .enter:active{transform:translateY(1px)}
+  .enter:disabled{opacity:.4;cursor:not-allowed;box-shadow:none;filter:none}
+
+  /* pin panel locked state before a user is chosen */
+  .pin.locked .pad,.pin.locked .enter,.pin.locked .dots{opacity:.35;pointer-events:none;filter:grayscale(.3)}
+
+  /* ---- footer actions ---- */
+  .actions{
+    width:min(1080px,100%);margin:22px auto 0;display:flex;gap:12px;justify-content:flex-end;flex-wrap:wrap;
+  }
+  .ghost{
+    padding:12px 20px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--muted);
+    font-family:Inter;font-weight:600;font-size:14px;cursor:pointer;transition:.14s;
+  }
+  .ghost:hover{color:var(--text);border-color:#3a4655;background:var(--panel)}
+  .ghost.danger:hover{color:var(--coral);border-color:rgba(255,106,90,.45);background:var(--coral-soft)}
+  .ghost:focus-visible{outline:2px solid var(--coral);outline-offset:2px}
+
+  /* toast */
+  .toast{
+    position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);opacity:0;pointer-events:none;
+    background:var(--panel-2);border:1px solid var(--line);border-radius:14px;padding:14px 20px;
+    display:flex;align-items:center;gap:12px;font-weight:500;transition:.25s;box-shadow:0 18px 40px rgba(0,0,0,.4);
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .toast .ic{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--mint);color:#08201b;font-weight:700}
+  .toast.bad .ic{background:var(--coral);color:#2a0f0a}
+
+  @media (max-width:820px){
+    .board{grid-template-columns:1fr}
+    .clock .d{display:none}
+    .actions{justify-content:center}
+  }
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="mark">N</div>
+      <h1>Nick<span>'</span>s POS</h1>
+    </div>
+    <div class="status">
+      <span class="pill"><span class="dot"></span> Terminal open</span>
+      <div class="clock"><div class="t" id="clock">--:--</div><div class="d" id="date">—</div></div>
+    </div>
+  </header>
+
+  <main class="stage">
+    <div class="board">
+      <!-- users -->
+      <section>
+        <p class="eyebrow">Select a user</p>
+        <div class="users" id="users">
+          <button class="user" aria-pressed="false" data-name="David Goel">
+            <span class="avatar a-mgr">DG</span>
+            <span class="u-meta"><span class="u-name">David Goel</span><span class="u-role mgr">Manager</span></span>
+            <svg class="check" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+          </button>
+          <button class="user" aria-pressed="false" data-name="Sam">
+            <span class="avatar a-1">S</span>
+            <span class="u-meta"><span class="u-name">Sam</span><span class="u-role">Employee</span></span>
+            <svg class="check" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+          </button>
+          <button class="user" aria-pressed="false" data-name="Kamal">
+            <span class="avatar a-2">K</span>
+            <span class="u-meta"><span class="u-name">Kamal</span><span class="u-role">Employee</span></span>
+            <svg class="check" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+          </button>
+        </div>
+      </section>
+
+      <!-- pin -->
+      <section class="pin locked" id="pin">
+        <div class="pin-head">
+          <div class="lbl">Enter PIN</div>
+          <div class="who" id="who">Select a user to begin</div>
+        </div>
+        <div class="dots" id="dots">
+          <span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span>
+        </div>
+        <div class="pad" id="pad">
+          <button class="key" data-k="7">7</button>
+          <button class="key" data-k="8">8</button>
+          <button class="key" data-k="9">9</button>
+          <button class="key" data-k="4">4</button>
+          <button class="key" data-k="5">5</button>
+          <button class="key" data-k="6">6</button>
+          <button class="key" data-k="1">1</button>
+          <button class="key" data-k="2">2</button>
+          <button class="key" data-k="3">3</button>
+          <button class="key util" data-k="clear">Clear</button>
+          <button class="key" data-k="0">0</button>
+          <button class="key util" data-k="back" aria-label="Delete">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 4H8l-7 8 7 8h13a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1Z"/><path d="m15 9-6 6M9 9l6 6"/></svg>
+        </button>
+        </div>
+        <button class="enter" id="enter" disabled>Sign in</button>
+      </section>
+    </div>
+  </main>
+
+  <div class="actions">
+    <button class="ghost" data-act="password">Change password</button>
+    <button class="ghost" data-act="exit">Exit program</button>
+    <button class="ghost danger" data-act="off">Turn off</button>
+  </div>
+
+  <div class="toast" id="toast"><span class="ic" id="toastIc">✓</span><span id="toastMsg"></span></div>
+
+<script>
+  const pin = document.getElementById('pin');
+  const whoEl = document.getElementById('who');
+  const dots = [...document.querySelectorAll('.pin-dot')];
+  const enter = document.getElementById('enter');
+  let user = null, code = '';
+
+  // clock
+  const clk = document.getElementById('clock'), dt = document.getElementById('date');
+  const tick = () => {
+    const n = new Date();
+    clk.textContent = n.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+    dt.textContent = n.toLocaleDateString([], {weekday:'long', month:'short', day:'numeric'});
+  };
+  tick(); setInterval(tick, 1000);
+
+  // select user
+  document.getElementById('users').addEventListener('click', e => {
+    const btn = e.target.closest('.user'); if(!btn) return;
+    document.querySelectorAll('.user').forEach(u => u.setAttribute('aria-pressed','false'));
+    btn.setAttribute('aria-pressed','true');
+    user = btn.dataset.name;
+    whoEl.textContent = user;
+    pin.classList.remove('locked');
+    reset();
+  });
+
+  function render(){
+    dots.forEach((d,i)=> d.classList.toggle('on', i < code.length));
+    enter.disabled = code.length < 4 || !user;
+  }
+  function reset(){ code=''; render(); }
+
+  // keypad
+  document.getElementById('pad').addEventListener('click', e => {
+    const k = e.target.closest('.key'); if(!k || !user) return;
+    const v = k.dataset.k;
+    if(v==='clear') code='';
+    else if(v==='back') code = code.slice(0,-1);
+    else if(code.length < 4) code += v;
+    render();
+  });
+
+  // physical keyboard
+  window.addEventListener('keydown', e => {
+    if(!user) return;
+    if(/\d/.test(e.key) && code.length<4) code+=e.key;
+    else if(e.key==='Backspace') code=code.slice(0,-1);
+    else if(e.key==='Enter') return submit();
+    else return;
+    render();
+  });
+
+  enter.addEventListener('click', submit);
+  function submit(){
+    if(code.length<4 || !user) return;
+    // demo: accept any 4-digit PIN. Wire this to your backend auth.
+    toast('Signed in as ' + user, true);
+    reset();
+  }
+
+  // footer + toast
+  document.querySelector('.actions').addEventListener('click', e=>{
+    const b = e.target.closest('.ghost'); if(!b) return;
+    const map = {password:'Change password — opens PIN reset', exit:'Exit program', off:'Turning off terminal…'};
+    toast(map[b.dataset.act], b.dataset.act!=='off');
+  });
+
+  let tid;
+  function toast(msg, ok){
+    const t=document.getElementById('toast');
+    document.getElementById('toastMsg').textContent=msg;
+    document.getElementById('toastIc').textContent = ok?'✓':'!';
+    t.classList.toggle('bad', !ok);
+    if(!ok && code.length){ pin.classList.add('err'); setTimeout(()=>pin.classList.remove('err'),340); }
+    t.classList.add('show'); clearTimeout(tid); tid=setTimeout(()=>t.classList.remove('show'),2200);
+  }
+</script>
+</body>
+</html>

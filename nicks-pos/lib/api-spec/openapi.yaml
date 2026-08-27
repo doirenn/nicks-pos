@@ -1,0 +1,2002 @@
+openapi: 3.1.0
+info:
+  title: Api
+  version: 0.1.0
+  description: NICKS POS API specification
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+  - name: auth
+  - name: users
+  - name: customers
+  - name: tickets
+  - name: payments
+  - name: messages
+  - name: schedules
+  - name: petty-cash
+  - name: sales-items
+  - name: supplies
+  - name: reports
+  - name: dashboard
+  - name: closings
+  - name: settings
+
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  # ── AUTH ─────────────────────────────────────────────────────────────────────
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Authenticate user with PIN or verify manager authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginInput"
+      responses:
+        "200":
+          description: Authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Invalid PIN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Manager access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  # ── USERS ─────────────────────────────────────────────────────────────────────
+  /users:
+    get:
+      operationId: listUsers
+      tags: [users]
+      summary: List all users
+      responses:
+        "200":
+          description: List of users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+    post:
+      operationId: createUser
+      tags: [users]
+      summary: Create a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserInput"
+      responses:
+        "201":
+          description: Created user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /users/{id}:
+    patch:
+      operationId: updateUser
+      tags: [users]
+      summary: Update a user (name, role, PIN)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserUpdate"
+      responses:
+        "200":
+          description: Updated user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Invalid current PIN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteUser
+      tags: [users]
+      summary: Delete a user
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      responses:
+        "204":
+          description: Deleted
+
+  # ── CUSTOMERS ─────────────────────────────────────────────────────────────────
+  /customers:
+    get:
+      operationId: listCustomers
+      tags: [customers]
+      summary: Search/list customers
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+          description: Search by name, phone, or account number
+        - name: type
+          in: query
+          schema:
+            type: string
+          description: Filter by customer type code
+        - name: limit
+          in: query
+          schema:
+            type: number
+          description: Max results
+      responses:
+        "200":
+          description: Customers
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Customer"
+    post:
+      operationId: createCustomer
+      tags: [customers]
+      summary: Create a new customer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CustomerInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Customer"
+
+  /customers/recent:
+    get:
+      operationId: listRecentCustomers
+      tags: [customers]
+      summary: Last 20 customers visited
+      responses:
+        "200":
+          description: Recent customers
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Customer"
+
+  /customers/{id}:
+    get:
+      operationId: getCustomer
+      tags: [customers]
+      summary: Get customer by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      responses:
+        "200":
+          description: Customer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Customer"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      operationId: updateCustomer
+      tags: [customers]
+      summary: Update a customer
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CustomerUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Customer"
+
+  # ── TICKETS ───────────────────────────────────────────────────────────────────
+  /tickets:
+    get:
+      operationId: listTickets
+      tags: [tickets]
+      summary: List/search tickets
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+          description: "Filter by status: open, ready, closed"
+        - name: customerId
+          in: query
+          schema:
+            type: number
+        - name: ticketNo
+          in: query
+          schema:
+            type: string
+        - name: rackNo
+          in: query
+          schema:
+            type: string
+        - name: dateFrom
+          in: query
+          schema:
+            type: string
+        - name: dateTo
+          in: query
+          schema:
+            type: string
+        - name: editedOnly
+          in: query
+          schema:
+            type: boolean
+          description: "Only tickets with recorded edits; date range applies to edit time"
+        - name: today
+          in: query
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: Tickets
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Ticket"
+    post:
+      operationId: createTicket
+      tags: [tickets]
+      summary: Create a new ticket (order)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TicketInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ticket"
+
+  /tickets/{id}:
+    get:
+      operationId: getTicket
+      tags: [tickets]
+      summary: Get ticket with items
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      responses:
+        "200":
+          description: Ticket
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ticket"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      operationId: updateTicket
+      tags: [tickets]
+      summary: Update ticket (status, rack, etc.)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TicketUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ticket"
+
+  # ── PAYMENTS ──────────────────────────────────────────────────────────────────
+  /tickets/{ticketId}/payments:
+    get:
+      operationId: listTicketPayments
+      tags: [payments]
+      summary: List payments for a ticket
+      parameters:
+        - name: ticketId
+          in: path
+          required: true
+          schema:
+            type: number
+      responses:
+        "200":
+          description: Payments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Payment"
+    post:
+      operationId: createPayment
+      tags: [payments]
+      summary: Record a payment on a ticket
+      parameters:
+        - name: ticketId
+          in: path
+          required: true
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaymentInput"
+      responses:
+        "201":
+          description: Payment recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Payment"
+
+  /payments/{id}:
+    delete:
+      operationId: deletePayment
+      tags: [payments]
+      summary: Delete a payment (store credit flow)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      responses:
+        "204":
+          description: Deleted
+
+  /payments/{id}/delete:
+    post:
+      operationId: removePayment
+      tags: [payments]
+      summary: Delete a payment, optionally converting it to store credit
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaymentDeleteOptions"
+      responses:
+        "204":
+          description: Deleted
+
+  # ── MESSAGES ──────────────────────────────────────────────────────────────────
+  /messages:
+    get:
+      operationId: listMessages
+      tags: [messages]
+      summary: List messages
+      responses:
+        "200":
+          description: Messages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Message"
+    post:
+      operationId: createMessage
+      tags: [messages]
+      summary: Create a message
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MessageInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Message"
+
+  /messages/{id}:
+    get:
+      operationId: getMessage
+      tags: [messages]
+      summary: Get a message
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      responses:
+        "200":
+          description: Message
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Message"
+    patch:
+      operationId: updateMessage
+      tags: [messages]
+      summary: Mark message read
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MessageUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Message"
+    delete:
+      operationId: deleteMessage
+      tags: [messages]
+      summary: Delete a message
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      responses:
+        "204":
+          description: Deleted
+
+  # ── SCHEDULES ─────────────────────────────────────────────────────────────────
+  /schedules:
+    get:
+      operationId: listSchedules
+      tags: [schedules]
+      summary: List schedule entries
+      parameters:
+        - name: date
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Schedules
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Schedule"
+    post:
+      operationId: createSchedule
+      tags: [schedules]
+      summary: Create a schedule entry
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScheduleInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Schedule"
+
+  /schedules/{id}:
+    patch:
+      operationId: updateSchedule
+      tags: [schedules]
+      summary: Update a schedule entry
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScheduleUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Schedule"
+    delete:
+      operationId: deleteSchedule
+      tags: [schedules]
+      summary: Delete a schedule entry
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      responses:
+        "204":
+          description: Deleted
+
+  # ── PETTY CASH ────────────────────────────────────────────────────────────────
+  /petty-cash:
+    get:
+      operationId: listPettyCash
+      tags: [petty-cash]
+      summary: List petty cash entries
+      parameters:
+        - name: date
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Petty cash
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PettyCash"
+    post:
+      operationId: createPettyCash
+      tags: [petty-cash]
+      summary: Add a petty cash entry
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PettyCashInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PettyCash"
+
+  # ── SUPPLIES ──────────────────────────────────────────────────────────────────
+  /supplies:
+    get:
+      operationId: listSupplies
+      tags: [supplies]
+      summary: List shop supplies
+      responses:
+        "200":
+          description: Supplies
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Supply"
+    post:
+      operationId: createSupply
+      tags: [supplies]
+      summary: Create a shop supply
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SupplyInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Supply"
+
+  /supplies/{id}/history:
+    get:
+      operationId: listSupplyHistory
+      tags: [supplies]
+      summary: List quantity changes for a shop supply, newest first
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      responses:
+        "200":
+          description: Supply activity ordered by createdAt descending, then id descending
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SupplyActivity"
+        "400":
+          description: Invalid supply ID
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Supply not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /supplies/{id}:
+    patch:
+      operationId: updateSupply
+      tags: [supplies]
+      summary: Update a shop supply
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SupplyUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Supply"
+        "404":
+          description: Supply not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteSupply
+      tags: [supplies]
+      summary: Delete a shop supply
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Supply not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /supplies/{id}/receive:
+    post:
+      operationId: receiveSupply
+      tags: [supplies]
+      summary: Record a received supply delivery
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SupplyReceiveInput"
+      responses:
+        "200":
+          description: Updated supply
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Supply"
+        "400":
+          description: Delivery would exceed the maximum stock level
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Supply not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  # ── SALES ITEMS (retail) ──────────────────────────────────────────────────────
+  /sales-items:
+    get:
+      operationId: listSalesItems
+      tags: [sales-items]
+      summary: List retail sales items
+      parameters:
+        - name: category
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Sales items
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SalesItem"
+    post:
+      operationId: createSalesItem
+      tags: [sales-items]
+      summary: Create a retail sales item
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SalesItemInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SalesItem"
+
+  /sales-items/{id}:
+    patch:
+      operationId: updateSalesItem
+      tags: [sales-items]
+      summary: Update stock (and optionally other fields) for a retail sales item
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SalesItemUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SalesItem"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Sales item not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /sales-transactions:
+    post:
+      operationId: createSalesTransaction
+      tags: [sales-items]
+      summary: Record a retail sale transaction
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SalesTransactionInput"
+      responses:
+        "201":
+          description: Transaction recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SalesTransaction"
+        "409":
+          description: Insufficient stock for one or more items
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  # ── REPORTS ───────────────────────────────────────────────────────────────────
+  /reports/sales-summary:
+    get:
+      operationId: getSalesSummary
+      tags: [reports]
+      summary: Sales summary report
+      parameters:
+        - name: dateFrom
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: dateTo
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Sales summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SalesSummary"
+
+  /reports/payment-journal:
+    get:
+      operationId: getPaymentJournal
+      tags: [reports]
+      summary: Payment journal report
+      parameters:
+        - name: dateFrom
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: dateTo
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Payment journal
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PaymentJournalEntry"
+
+  # ── DASHBOARD ─────────────────────────────────────────────────────────────────
+  /dashboard:
+    get:
+      operationId: getDashboard
+      tags: [dashboard]
+      summary: Dashboard summary stats
+      responses:
+        "200":
+          description: Dashboard
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
+  # ── DAY-END CLOSINGS ─────────────────────────────────────────────────────────
+  /closings:
+    get:
+      operationId: listClosings
+      tags: [closings]
+      summary: List day-end closing records
+      parameters:
+        - name: dateFrom
+          in: query
+          schema:
+            type: string
+        - name: dateTo
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Closing records
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DayEndClosing"
+    post:
+      operationId: createClosing
+      tags: [closings]
+      summary: Submit a day-end closing record (verifies manager PIN server-side; clerkId derived from session)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DayEndClosingInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DayEndClosing"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Manager PIN invalid or selected user is not a manager
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: A closing record already exists for this business date
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /closings/{businessDate}:
+    get:
+      operationId: getClosing
+      tags: [closings]
+      summary: Get closing record for a specific business date
+      parameters:
+        - name: businessDate
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Closing record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DayEndClosing"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  # ── BUSINESS SETTINGS ────────────────────────────────────────────────────────
+  /settings/business:
+    get:
+      operationId: getBusinessSettings
+      tags: [settings]
+      summary: Get business address/settings
+      responses:
+        "200":
+          description: Business settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BusinessSettings"
+    put:
+      operationId: upsertBusinessSettings
+      tags: [settings]
+      summary: Save business address/settings (requires manager session)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BusinessSettingsInput"
+      responses:
+        "200":
+          description: Updated settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BusinessSettings"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Manager access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required: [status]
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required: [error]
+
+    # ── AUTH ────────────────────────────────────────────────────────────────────
+    LoginInput:
+      type: object
+      properties:
+        userId:
+          type: number
+        pin:
+          type: string
+        verificationOnly:
+          type: boolean
+          description: Verify credentials without changing the current session.
+        requireManager:
+          type: boolean
+          description: Reject the request unless the verified account is a manager.
+      required: [userId, pin]
+
+    # ── USER ────────────────────────────────────────────────────────────────────
+    User:
+      type: object
+      properties:
+        id:
+          type: number
+        name:
+          type: string
+        role:
+          type: string
+      required: [id, name, role]
+
+    UserInput:
+      type: object
+      properties:
+        name:
+          type: string
+        role:
+          type: string
+        pin:
+          type: string
+      required: [name, role, pin]
+
+    UserUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        role:
+          type: string
+        pin:
+          type: string
+        currentPin:
+          type: string
+
+    # ── CUSTOMER ─────────────────────────────────────────────────────────────────
+    Customer:
+      type: object
+      properties:
+        id:
+          type: number
+        acctNo:
+          type: string
+        firstName:
+          type: string
+        lastName:
+          type: string
+        phone:
+          type: string
+        email:
+          type: ["string", "null"]
+        address:
+          type: ["string", "null"]
+        city:
+          type: ["string", "null"]
+        province:
+          type: ["string", "null"]
+        postalCode:
+          type: ["string", "null"]
+        type:
+          type: string
+        ranking:
+          type: ["string", "null"]
+        revenue:
+          type: number
+        storeCredit:
+          type: number
+        lastVisit:
+          type: ["string", "null"]
+        initiated:
+          type: ["string", "null"]
+        memo:
+          type: ["string", "null"]
+      required: [id, acctNo, firstName, lastName, phone, type, revenue]
+
+    CustomerInput:
+      type: object
+      properties:
+        firstName:
+          type: string
+        lastName:
+          type: string
+        phone:
+          type: string
+        email:
+          type: string
+        address:
+          type: string
+        city:
+          type: string
+        province:
+          type: string
+        postalCode:
+          type: string
+        type:
+          type: string
+        memo:
+          type: string
+      required: [firstName, lastName, phone, type]
+
+    CustomerUpdate:
+      type: object
+      properties:
+        firstName:
+          type: string
+        lastName:
+          type: string
+        phone:
+          type: string
+        email:
+          type: string
+        address:
+          type: string
+        city:
+          type: string
+        province:
+          type: string
+        postalCode:
+          type: string
+        type:
+          type: string
+        ranking:
+          type: string
+        memo:
+          type: string
+
+    # ── TICKET ITEM ──────────────────────────────────────────────────────────────
+    TicketItem:
+      type: object
+      properties:
+        id:
+          type: number
+        ticketId:
+          type: number
+        serviceCode:
+          type: string
+        description:
+          type: string
+        color:
+          type: ["string", "null"]
+        material:
+          type: ["string", "null"]
+        brand:
+          type: ["string", "null"]
+        price:
+          type: number
+      required: [id, ticketId, serviceCode, description, price]
+
+    TicketItemInput:
+      type: object
+      properties:
+        serviceCode:
+          type: string
+        description:
+          type: string
+        color:
+          type: string
+        material:
+          type: string
+        brand:
+          type: string
+        price:
+          type: number
+      required: [serviceCode, description, price]
+
+    # ── TICKET ───────────────────────────────────────────────────────────────────
+    Ticket:
+      type: object
+      properties:
+        id:
+          type: number
+        ticketNo:
+          type: string
+        customerId:
+          type: number
+        status:
+          type: string
+        rackNo:
+          type: ["string", "null"]
+        technicianLocation:
+          type: ["string", "null"]
+        readyDate:
+          type: ["string", "null"]
+        pieces:
+          type: number
+        subtotal:
+          type: number
+        discount:
+          type: number
+          minimum: 0
+          description: Dollar discount applied before tax
+        tax:
+          type: number
+        total:
+          type: number
+        paid:
+          type: number
+        balance:
+          type: number
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+        originalStatus:
+          type: ["string", "null"]
+        editedBy:
+          type: ["string", "null"]
+        closedAt:
+          type: ["string", "null"]
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/TicketItem"
+        customer:
+          $ref: "#/components/schemas/Customer"
+        editHistory:
+          type: array
+          items:
+            $ref: "#/components/schemas/TicketEdit"
+      required: [id, ticketNo, customerId, status, pieces, subtotal, discount, tax, total, paid, balance, createdAt, updatedAt]
+
+    TicketEdit:
+      type: object
+      properties:
+        id:
+          type: number
+        ticketId:
+          type: number
+        editedBy:
+          type: string
+        editedAt:
+          type: string
+        originalStatus:
+          type: string
+        newStatus:
+          type: string
+      required: [id, ticketId, editedBy, editedAt, originalStatus, newStatus]
+
+    TicketInput:
+      type: object
+      properties:
+        customerId:
+          type: number
+        technicianLocation:
+          type: string
+        readyDate:
+          type: string
+        pieces:
+          type: number
+        discount:
+          type: number
+          minimum: 0
+          description: Optional dollar discount applied before tax
+        notes:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/TicketItemInput"
+      required: [customerId, pieces, items]
+
+    TicketUpdate:
+      type: object
+      description: >
+        Update ticket metadata or status. Transition rules are enforced server-side.
+        closedAt is server-authoritative and must not be sent by the client.
+      properties:
+        discount:
+          type: number
+          minimum: 0
+          description: Dollar discount applied before tax
+        status:
+          type: string
+          enum: [open, ready, closed, void]
+          description: >
+            Allowed transitions (enforced server-side):
+            open/ready <-> open/ready (any authenticated clerk);
+            any -> closed requires zero balance;
+            any -> void requires manager role and no payment/paid amount;
+            void -> any is forbidden;
+            closed -> ready (un-pickup) requires manager role and clears closedAt.
+        rackNo:
+          type: string
+        technicianLocation:
+          type: string
+        readyDate:
+          type: string
+        pieces:
+          type: number
+        notes:
+          type: string
+
+    # ── PAYMENT ──────────────────────────────────────────────────────────────────
+    Payment:
+      type: object
+      properties:
+        id:
+          type: number
+        ticketId:
+          type: number
+        amount:
+          type: number
+        type:
+          type: string
+        reference:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+      required: [id, ticketId, amount, type, createdAt]
+
+    PaymentDeleteOptions:
+      type: object
+      properties:
+        storeCredit:
+          type: boolean
+
+    PaymentInput:
+      type: object
+      properties:
+        amount:
+          type: number
+          # Payment amount must be strictly positive; the smallest cent unit is 0.01.
+          minimum: 0.01
+        type:
+          type: string
+          # Payment method/type must be a non-empty string (e.g. "cash", "card", "check").
+          minLength: 1
+        reference:
+          type: string
+      required: [amount, type]
+
+    # ── MESSAGE ──────────────────────────────────────────────────────────────────
+    Message:
+      type: object
+      properties:
+        id:
+          type: number
+        senderId:
+          type: ["number", "null"]
+        senderName:
+          type: ["string", "null"]
+        title:
+          type: string
+        body:
+          type: string
+        read:
+          type: boolean
+        createdAt:
+          type: string
+      required: [id, title, body, read, createdAt]
+
+    MessageInput:
+      type: object
+      properties:
+        senderId:
+          type: number
+        title:
+          type: string
+        body:
+          type: string
+      required: [title, body]
+
+    MessageUpdate:
+      type: object
+      properties:
+        read:
+          type: boolean
+
+    # ── SCHEDULE ─────────────────────────────────────────────────────────────────
+    Schedule:
+      type: object
+      properties:
+        id:
+          type: number
+        customerId:
+          type: ["number", "null"]
+        customerName:
+          type: ["string", "null"]
+        scheduledDate:
+          type: string
+        scheduledTime:
+          type: string
+        note:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+      required: [id, scheduledDate, scheduledTime, createdAt]
+
+    ScheduleInput:
+      type: object
+      properties:
+        customerId:
+          type: number
+        scheduledDate:
+          type: string
+        scheduledTime:
+          type: string
+        note:
+          type: string
+      required: [scheduledDate, scheduledTime]
+
+    ScheduleUpdate:
+      type: object
+      properties:
+        customerId:
+          type: number
+        scheduledDate:
+          type: string
+        scheduledTime:
+          type: string
+        note:
+          type: string
+
+    # ── PETTY CASH ───────────────────────────────────────────────────────────────
+    PettyCash:
+      type: object
+      properties:
+        id:
+          type: number
+        description:
+          type: string
+        amount:
+          type: number
+        userId:
+          type: ["number", "null"]
+        userName:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+      required: [id, description, amount, createdAt]
+
+    PettyCashInput:
+      type: object
+      properties:
+        description:
+          type: string
+        amount:
+          type: number
+        userId:
+          type: number
+      required: [description, amount]
+
+    # ── SUPPLIES ─────────────────────────────────────────────────────────────────
+    Supply:
+      type: object
+      properties:
+        id:
+          type: number
+        name:
+          type: string
+        category:
+          type: string
+          enum: [Polish, Adhesive, Laces, Material, Other]
+        quantity:
+          type: number
+        unit:
+          type: string
+        reorderLevel:
+          type: number
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required: [id, name, category, quantity, unit, reorderLevel, createdAt, updatedAt]
+
+    SupplyActivity:
+      type: object
+      properties:
+        id:
+          type: number
+        supplyId:
+          type: number
+        eventType:
+          type: string
+          enum: [initial_stock, delivery, manual_adjustment]
+        quantityBefore:
+          type: number
+        quantityAfter:
+          type: number
+        quantityChange:
+          type: number
+        userId:
+          type: ["number", "null"]
+        userName:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+      required: [id, supplyId, eventType, quantityBefore, quantityAfter, quantityChange, userId, userName, createdAt]
+
+    SupplyInput:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        category:
+          type: string
+          enum: [Polish, Adhesive, Laces, Material, Other]
+        quantity:
+          type: number
+          minimum: 0
+          maximum: 999999999.999
+          multipleOf: 0.001
+        unit:
+          type: string
+          minLength: 1
+        reorderLevel:
+          type: number
+          minimum: 0
+          maximum: 999999999.999
+          multipleOf: 0.001
+      required: [name, category, quantity, unit, reorderLevel]
+
+    SupplyUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        category:
+          type: string
+          enum: [Polish, Adhesive, Laces, Material, Other]
+        quantity:
+          type: number
+          minimum: 0
+          maximum: 999999999.999
+          multipleOf: 0.001
+        unit:
+          type: string
+          minLength: 1
+        reorderLevel:
+          type: number
+          minimum: 0
+          maximum: 999999999.999
+          multipleOf: 0.001
+
+    SupplyReceiveInput:
+      type: object
+      properties:
+        amount:
+          type: number
+          exclusiveMinimum: 0
+          maximum: 999999999.999
+          multipleOf: 0.001
+      required: [amount]
+
+    # ── SALES ITEM ───────────────────────────────────────────────────────────────
+    SalesItem:
+      type: object
+      properties:
+        id:
+          type: number
+        name:
+          type: string
+        category:
+          type: string
+        price:
+          type: number
+        stock:
+          type: number
+      required: [id, name, category, price, stock]
+
+    SalesItemInput:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        category:
+          type: string
+          minLength: 1
+        price:
+          type: number
+          minimum: 0
+        stock:
+          type: number
+          minimum: 0
+          multipleOf: 1
+      required: [name, category, price, stock]
+
+    SalesItemUpdate:
+      type: object
+      properties:
+        stock:
+          type: number
+          minimum: 0
+          multipleOf: 1
+      required: [stock]
+
+    SalesTransactionItemInput:
+      type: object
+      description: >
+        For catalog lines (salesItemId present), name and unitPrice are derived server-side
+        from the catalog and must not be sent. For legacy non-catalog lines (salesItemId
+        absent), name (non-empty) and unitPrice (>= 0) are required.
+      properties:
+        salesItemId:
+          type: number
+          description: "ID of the catalog SalesItem. Omit for non-catalog (legacy) lines."
+        name:
+          type: string
+          minLength: 1
+          description: "Required for non-catalog lines; ignored for catalog lines."
+        quantity:
+          type: number
+          minimum: 1
+          multipleOf: 1
+          description: "Whole-number quantity, minimum 1."
+        unitPrice:
+          type: number
+          minimum: 0
+          description: "Required for non-catalog lines; ignored for catalog lines."
+      required: [quantity]
+
+    SalesTransaction:
+      type: object
+      properties:
+        id:
+          type: number
+        customerId:
+          type: ["number", "null"]
+        subtotal:
+          type: number
+        tax:
+          type: number
+        total:
+          type: number
+        paymentMethod:
+          type: string
+          minLength: 1
+        receipt:
+          type: boolean
+        createdAt:
+          type: string
+      required: [id, subtotal, tax, total, paymentMethod, receipt, createdAt]
+
+    SalesTransactionInput:
+      type: object
+      properties:
+        customerId:
+          type: number
+        paymentMethod:
+          type: string
+        receipt:
+          type: boolean
+        taxable:
+          type: boolean
+        items:
+          type: array
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/SalesTransactionItemInput"
+      required: [paymentMethod, receipt, taxable, items]
+
+    # ── REPORTS ──────────────────────────────────────────────────────────────────
+    SalesSummary:
+      type: object
+      properties:
+        totalRevenue:
+          type: number
+        totalTickets:
+          type: number
+        totalItems:
+          type: number
+        avgOrderValue:
+          type: number
+        byServiceCode:
+          type: object
+          additionalProperties:
+            type: number
+        dailyBreakdown:
+          type: array
+          items:
+            $ref: "#/components/schemas/DailyBreakdown"
+      required: [totalRevenue, totalTickets, totalItems, avgOrderValue]
+
+    DailyBreakdown:
+      type: object
+      properties:
+        date:
+          type: string
+        revenue:
+          type: number
+        tickets:
+          type: number
+      required: [date, revenue, tickets]
+
+    PaymentJournalEntry:
+      type: object
+      properties:
+        id:
+          type: number
+        ticketNo:
+          type: string
+        customerName:
+          type: string
+        amount:
+          type: number
+        type:
+          type: string
+        method:
+          type: string
+          description: Normalized lowercase payment method (cash, card, check, other)
+        reference:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+      required: [id, ticketNo, customerName, amount, type, method, createdAt]
+
+    # ── DASHBOARD ────────────────────────────────────────────────────────────────
+    DashboardSummary:
+      type: object
+      properties:
+        todayRevenue:
+          type: number
+        todayTickets:
+          type: number
+        openTickets:
+          type: number
+        readyTickets:
+          type: number
+        totalCustomers:
+          type: number
+        recentTickets:
+          type: array
+          items:
+            $ref: "#/components/schemas/Ticket"
+      required: [todayRevenue, todayTickets, openTickets, readyTickets, totalCustomers]
+
+    # ── DAY-END CLOSINGS ─────────────────────────────────────────────────────────
+    DayEndClosing:
+      type: object
+      properties:
+        id:
+          type: number
+        businessDate:
+          type: string
+          description: "Calendar date YYYY-MM-DD"
+        openingBalance:
+          type: number
+        billCounts:
+          type: object
+          additionalProperties:
+            type: number
+          description: "Bill denomination value => count"
+        coinCounts:
+          type: object
+          additionalProperties:
+            type: number
+          description: "Coin denomination value => count"
+        countedCash:
+          type: number
+        countedCheck:
+          type: number
+        expectedCash:
+          type: number
+        cashVariance:
+          type: number
+        notes:
+          type: string
+        managerId:
+          type: ["number", "null"]
+        managerName:
+          type: ["string", "null"]
+        clerkId:
+          type: ["number", "null"]
+        clerkName:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required: [id, businessDate, openingBalance, billCounts, coinCounts, countedCash, countedCheck, expectedCash, cashVariance, notes, createdAt, updatedAt]
+
+    DayEndClosingInput:
+      type: object
+      description: >
+        Client sends only authoritative inputs. The server derives countedCash from
+        denomination counts, queries same-business-date cash payments, derives
+        expectedCash = openingBalance + cashPayments, and derives cashVariance.
+        clerkId is derived from the authenticated session. businessDate must be
+        the current business date in America/Toronto timezone (Ontario context).
+      properties:
+        businessDate:
+          type: string
+          description: "Calendar date YYYY-MM-DD in America/Toronto business timezone"
+        openingBalance:
+          type: number
+          minimum: 0
+          description: "Cash in drawer at open; must be non-negative"
+        billCounts:
+          type: object
+          additionalProperties:
+            type: number
+            minimum: 0
+            multipleOf: 1
+          description: >
+            Supported Canadian bill denominations: 100, 50, 20, 10, 5, 2, 1.
+            Each count must be a non-negative whole number.
+        coinCounts:
+          type: object
+          additionalProperties:
+            type: number
+            minimum: 0
+            multipleOf: 1
+          description: >
+            Supported Canadian coin denominations: 0.25, 0.10, 0.05, 0.01.
+            Each count must be a non-negative whole number.
+        countedCheck:
+          type: number
+          minimum: 0
+          description: "Total check amount counted; must be non-negative"
+        notes:
+          type: string
+        managerId:
+          type: number
+          description: "ID of the manager authorizing this closing"
+        managerPin:
+          type: string
+          minLength: 4
+          description: "Manager PIN — verified server-side; write-only, never stored or returned"
+      required: [businessDate, openingBalance, billCounts, coinCounts, countedCheck, notes, managerId, managerPin]
+
+    # ── BUSINESS SETTINGS ────────────────────────────────────────────────────────
+    BusinessSettings:
+      type: object
+      properties:
+        businessName:
+          type: string
+        streetAddress:
+          type: string
+        city:
+          type: string
+        province:
+          type: string
+        postalCode:
+          type: string
+        phone:
+          type: string
+      required: [businessName, streetAddress, city, province, postalCode, phone]
+
+    BusinessSettingsInput:
+      type: object
+      properties:
+        businessName:
+          type: string
+        streetAddress:
+          type: string
+        city:
+          type: string
+        province:
+          type: string
+        postalCode:
+          type: string
+        phone:
+          type: string
+      required: [businessName, streetAddress, city, province, postalCode, phone]
