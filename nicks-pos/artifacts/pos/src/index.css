@@ -1,0 +1,164 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap');
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@plugin "@tailwindcss/typography";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-bff-nav: #1C1F2E;
+  --color-bff-surface: #FFFFFF;
+  --color-bff-surface-2: #F5F7FA;
+  --color-bff-sidebar: #F0EDFF;
+  --color-bff-accent: #C5E84B;
+  --color-bff-accent-dark: #8FAF2A;
+  --color-bff-text: #1C1F2E;
+  --color-bff-muted: #6B7280;
+  --color-bff-border: #E5E7EB;
+  --color-bff-success: #22C55E;
+  --color-bff-warning: #F97316;
+  --color-bff-danger: #EF4444;
+  --color-bff-info: #3B82F6;
+
+  --font-sans: 'DM Sans', sans-serif;
+}
+
+@layer base {
+  body {
+    background: linear-gradient(135deg, #C5E84B 0%, #7B8FA1 100%);
+    min-height: 100dvh;
+    @apply font-sans antialiased text-bff-text;
+  }
+}
+
+@layer components {
+  .btn-primary { 
+    @apply bg-bff-nav text-white rounded-xl font-semibold px-5 py-2.5 transition-opacity hover:opacity-90 active:scale-95; 
+  }
+  .btn-secondary { 
+    @apply bg-[#F3F4F6] text-bff-text rounded-xl font-semibold px-5 py-2.5 transition-opacity hover:opacity-90 active:scale-95; 
+  }
+  .btn-accent { 
+    @apply bg-bff-accent text-bff-text rounded-xl font-semibold px-5 py-2.5 transition-opacity hover:opacity-90 active:scale-95; 
+  }
+  .btn-danger { 
+    @apply bg-bff-danger text-white rounded-xl font-semibold px-5 py-2.5 transition-opacity hover:opacity-90 active:scale-95; 
+  }
+  .card { 
+    @apply bg-white rounded-2xl shadow-sm; 
+  }
+  .pill-tab { 
+    @apply px-4 py-1.5 rounded-full text-sm font-medium transition-colors; 
+  }
+  .pill-tab-active { 
+    @apply bg-bff-nav text-white; 
+  }
+  .pill-tab-inactive { 
+    @apply text-bff-muted hover:text-bff-text bg-transparent; 
+  }
+  .badge-success { 
+    @apply bg-[#DCFCE7] text-[#166534] rounded-full px-2.5 py-0.5 text-xs font-semibold; 
+  }
+  .badge-warning { 
+    @apply bg-[#FEF3C7] text-[#92400E] rounded-full px-2.5 py-0.5 text-xs font-semibold; 
+  }
+  .badge-info { 
+    @apply bg-[#DBEAFE] text-[#1E40AF] rounded-full px-2.5 py-0.5 text-xs font-semibold; 
+  }
+  .badge-muted { 
+    @apply bg-[#F3F4F6] text-[#4B5563] rounded-full px-2.5 py-0.5 text-xs font-semibold; 
+  }
+  .section-header { 
+    @apply text-lg font-bold text-bff-text; 
+  }
+}
+
+/* Print Utilities */
+@media print {
+  body {
+    background: white !important;
+    color: black !important;
+    min-height: auto;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+  .app-shell-content,
+  .app-shell-scroll {
+    overflow: visible !important;
+    height: auto !important;
+    min-height: 0 !important;
+  }
+  body.printing-statement #root {
+    display: none !important;
+  }
+  .statement-preview-overlay {
+    position: static !important;
+    display: flex !important;
+    min-height: 100vh;
+    background: white !important;
+  }
+  .statement-preview-paper {
+    flex: 1 !important;
+  }
+}
+.print-only {
+  display: none;
+}
+
+/* Print Pages setup */
+@page receipt {
+  size: 8cm 15cm;
+  margin: 0;
+}
+@page labels {
+  size: 6cm 2.5cm;
+  margin: 0;
+}
+
+@layer utilities {
+  .label-preview-frame {
+    width: 320px;
+    height: 188px;
+  }
+
+  .label-preview-scale {
+    transform: scale(1.4);
+    transform-origin: top left;
+  }
+
+  @media (min-width: 640px) and (min-height: 641px) {
+    .label-preview-frame {
+      width: 458px;
+      height: 268px;
+    }
+
+    .label-preview-scale {
+      transform: scale(2);
+    }
+  }
+
+  @media (min-width: 1024px) and (min-height: 760px) {
+    .label-preview-frame {
+      width: 594px;
+      height: 348px;
+    }
+
+    .label-preview-scale {
+      transform: scale(2.6);
+    }
+  }
+
+  input[type='search']::-webkit-search-cancel-button {
+    @apply hidden;
+  }
+
+  [contenteditable][data-placeholder]:empty::before {
+    content: attr(data-placeholder);
+    color: hsl(var(--muted-foreground));
+    pointer-events: none;
+  }
+}

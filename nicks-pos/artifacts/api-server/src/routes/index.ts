@@ -1,0 +1,40 @@
+import { Router, type IRouter } from "express";
+import healthRouter from "./health";
+import authRouter from "./auth";
+import usersRouter from "./users";
+import customersRouter from "./customers";
+import ticketsRouter from "./tickets";
+import paymentsRouter from "./payments";
+import messagesRouter from "./messages";
+import schedulesRouter from "./schedules";
+import pettyCashRouter from "./petty-cash";
+import salesRouter from "./sales";
+import suppliesRouter from "./supplies";
+import reportsRouter from "./reports";
+import dashboardRouter from "./dashboard";
+import importRouter from "./import";
+import exportRouter from "./export";
+import closingsRouter from "./closings";
+import settingsRouter from "./settings";
+
+const router: IRouter = Router();
+
+router.use(healthRouter);
+router.use(authRouter);
+router.use(usersRouter);
+router.use(customersRouter);
+router.use(ticketsRouter);
+router.use(paymentsRouter);
+router.use(messagesRouter);
+router.use(schedulesRouter);
+router.use(pettyCashRouter);
+router.use(salesRouter);
+router.use(suppliesRouter);
+router.use(reportsRouter);
+router.use(dashboardRouter);
+router.use(importRouter);
+router.use(exportRouter);
+router.use(closingsRouter);
+router.use(settingsRouter);
+
+export default router;

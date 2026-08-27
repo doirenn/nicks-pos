@@ -1,0 +1,6 @@
+- [Orval + Zod v3 int() issue](orval-zod-int.md) — Orval generates zod.int() for OpenAPI integer types; Zod v3 has no .int(); fix by using type:number in spec + patch generated file.
+- [React Query in workspace libs](react-query-workspace-lib.md) — api-client-react must declare @tanstack/react-query as peerDep (not dep) and QueryClientProvider must be in App.tsx, not assumed by the lib.
+- [Statement preview printing](statement-preview-printing.md) — statement dates use UTC and the print document must be portaled outside the duplicated app shell.
+- [Dashboard response schema](dashboard-response-schema.md) — dashboard ticket payloads must include every required generated-schema field, including discount and edit metadata.
+- [POS responsive breakpoint intent](pos-responsive-breakpoints.md) — tablets keep compact navigation; phone POS content stacks naturally instead of sharing fixed-height flex ratios.
+- [POS financial consistency](pos-financial-consistency.md) — serialize payment changes and keep Toronto-day cash previews aligned with persisted closings.
